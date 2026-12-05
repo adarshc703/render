@@ -135,12 +135,13 @@ jobs:
             FPS=$(blender --background repaired_project.blend --python-expr "import bpy; print('OUTPUT_FPS=' + str(bpy.context.scene.render.fps / bpy.context.scene.render.fps_base))" 2>/dev/null | sed -n 's/.*OUTPUT_FPS=//p' | tail -1)
           fi
           if [[ -z "$FPS" ]]; then FPS=24; fi
-          FIRST_FILE=$(find output/frames -maxdepth 1 -type f -name 'frame_*.png' -printf '%f\\n' | sort -V | head -n 1)
+          FIRST_FILE=$(find output/frames -maxdepth 1 -type f -name 'frame_*.png' | sort -V | head -n 1)
           if [[ -z "$FIRST_FILE" ]]; then
             echo "::error::Blender produced no PNG frames"
             exit 1
           fi
-          FIRST_FRAME=$(printf '%s' "$FIRST_FILE" | sed -E 's/^frame_([0-9]+)\\.png$/\\1/')
+          FIRST_FRAME=$(basename "$FIRST_FILE" .png)
+          FIRST_FRAME="${FIRST_FRAME#frame_}"
           echo "Encoding PNG sequence from frame $FIRST_FRAME at ${FPS} FPS"
           ffmpeg -y -framerate "$FPS" -start_number "$FIRST_FRAME" \
             -i "output/frames/frame_%04d.png" \
